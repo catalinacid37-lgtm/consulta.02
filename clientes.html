@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>CRUD Clientes Avanzado</title>
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(to right, #fceabb, #f8b500);
+    padding: 20px;
+    color: #333;
+}
+h1, h2 { color: #ff6f61; }
+input, button { margin: 5px; padding: 5px; }
+ul { list-style-type: none; padding: 0; }
+li { margin: 3px 0; background: #fff8f0; padding: 5px; border-radius: 5px; }
+button { cursor: pointer; background: #ff6f61; color: white; border: none; border-radius: 5px; }
+button:hover { background: #ff3b2e; }
+</style>
+</head>
+<body>
+
+<h1>CRUD Clientes Avanzado</h1>
+
+<!-- Listar / Filtrar Clientes -->
+<h2>Consultar Clientes</h2>
+<input id="filtro_rut" placeholder="RUT">
+<input id="filtro_nombre" placeholder="Nombre">
+<input id="filtro_edad" placeholder="Edad" type="number">
+<input id="filtro_edadMin" placeholder="Edad Min" type="number">
+<input id="filtro_edadMax" placeholder="Edad Max" type="number">
+<button onclick="consultar()">Consultar</button>
+<ul id="lista"></ul>
+
+<!-- Crear Cliente -->
+<h2>Crear Cliente</h2>
+<input id="rut" placeholder="RUT">
+<input id="nombre" placeholder="Nombre">
+<input id="edad" placeholder="Edad" type="number">
+<button onclick="crear()">Crear</button>
+
+<!-- Modificar Nombre -->
+<h2>Modificar Nombre</h2>
+<input id="rut_mod" placeholder="RUT">
+<input id="nombre_mod" placeholder="Nuevo nombre">
+<button onclick="modificar()">Modificar</button>
+
+<!-- Eliminar Cliente -->
+<h2>Eliminar Cliente</h2>
+<input id="rut_del" placeholder="RUT">
+<input id="edad_del" placeholder="Edad" type="number">
+<input id="edadMin_del" placeholder="Edad Min" type="number">
+<input id="edadMax_del" placeholder="Edad Max" type="number">
+<button onclick="eliminar()">Eliminar</button>
+
+<script>
+const base = 'http://localhost:3002/clientes';
+
+// CONSULTAR con filtros
+async function consultar() {
+    const rut = document.getElementById('filtro_rut').value;
+    const nombre = document.getElementById('filtro_nombre').value;
+    const edad = document.getElementById('filtro_edad').value;
+    const edadMin = document.getElementById('filtro_edadMin').value;
+    const edadMax = document.getElementById('filtro_edadMax').value;
+
+    let params = {};
+    if (rut) params.rut = rut;
+    if (nombre) params.nombre = nombre;
+    if (edad) params.edad = edad;
+    if (edadMin && edadMax) {
+        params.edadMin = edadMin;
+        params.edadMax = edadMax;
+    }
+
+    try {
+        const res = await axios.get(base, { params });
+        const ul = document.getElementById('lista');
+        ul.innerHTML = '';
+        res.data.forEach(c => {
+            const li = document.createElement('li');
+            li.textContent = `${c.rut} - ${c.nombre} - ${c.edad}`;
+            ul.appendChild(li);
+        });
+    } catch (err) {
+        alert(err.response?.data?.error || err);
+        document.getElementById('lista').innerHTML = '';
+    }
+}
+
+// Crear cliente
+async function crear() {
+    const rut = document.getElementById('rut').value;
+    const nombre = document.getElementById('nombre').value;
+    const edad = parseInt(document.getElementById('edad').value);
+    try {
+        await axios.post(base, { rut, nombre, edad });
+        alert('Cliente creado');
+        consultar();
+    } catch (err) {
+        alert(err.response?.data?.error || err);
+    }
+}
+
+// Modificar cliente
+async function modificar() {
+    const rut = document.getElementById('rut_mod').value;
+    const nombre = document.getElementById('nombre_mod').value;
+    try {
+        await axios.put(`${base}/${rut}`, { nombre });
+        alert('Nombre modificado');
+        consultar();
+    } catch (err) {
+        alert(err.response?.data?.error || err);
+    }
+}
+
+// Eliminar cliente
+async function eliminar() {
+    const rut = document.getElementById('rut_del').value;
+    const edad = document.getElementById('edad_del').value;
+    const edadMin = document.getElementById('edadMin_del').value;
+    const edadMax = document.getElementById('edadMax_del').value;
+
+    let url = base;
+    let params = {};
+    if (rut) {
+        url += '/' + rut;
+    } else if (edad) {
+        params.edad = edad;
+    } else if (edadMin && edadMax) {
+        params.edadMin = edadMin;
+        params.edadMax = edadMax;
+    } else {
+        alert('Ingresa un parámetro para eliminar');
+        return;
+    }
+
+    try {
+        await axios.delete(url, { params });
+        alert('Cliente(s) eliminado(s)');
+        consultar();
+    } catch (err) {
+        alert(err.response?.data?.error || err);
+    }
+}
+</script>
+
+</body>
+</html>
